@@ -1,12 +1,12 @@
 # Block Variations
 
-Aegis registers custom block variations that extend WordPress core blocks with specialized functionality. Block variations appear as distinct block types in the inserter but are built on top of existing core blocks.
+The Aegis **framework** (`vendor/aegis/framework`) registers block variations that extend WordPress core blocks. Variations appear as distinct entries in the block inserter.
+
+When the **Aegis plugin** is active, enable or disable variations and sub-features at **Aegis → Blocks**. See [Plugin Block Variations](../../plugins/aegis/docs/blocks/block-variations.md).
 
 ## Understanding Block Variations
 
-A block variation is a preconfigured version of an existing block with specific attributes, inner blocks, or settings preset. They appear as their own entries in the block inserter, making specialized layouts discoverable and easy to use.
-
-Unlike custom blocks, variations do not require additional JavaScript or PHP — they leverage the existing core block infrastructure.
+A block variation is a preconfigured version of an existing block with specific attributes, inner blocks, or settings preset. They leverage core block infrastructure with framework-provided JavaScript and CSS.
 
 ## Available Variations
 
@@ -17,9 +17,10 @@ Unlike custom blocks, variations do not require additional JavaScript or PHP —
 | Curved Text | `core/paragraph` | Text rendered along a curved SVG path. |
 | Grid | `core/group` | A CSS Grid container with configurable columns. |
 | Marquee | `core/group` | Continuously scrolling horizontal content. |
-| Newsletter | `core/group` | Pre-configured email signup section. |
-| Related Posts | `core/query` | A Query Loop preset filtered to related content. |
-| SVG | `core/group` | A container for inline SVG markup. |
+| Newsletter | `core/search` | Search form styled as an email signup (`is-style-newsletter`). |
+| SVG | `core/image` | Inline SVG markup on an Image block (`is-style-svg`). Decorative icons use `core/icon` instead — see [[svg-icons]]. |
+
+> **Related posts:** Use the **`aegis/related-posts`** theme block (see [[custom-blocks]]). The former `core/query` Related Posts variation was removed. For advanced related-post querying on Query Loop, enable **`aegisProRelatedPosts`** on `core/query` with [Aegis Pro](../../plugins/aegis-pro/docs/features/query-loop-pro.md).
 
 ## Accordion List
 
@@ -27,7 +28,7 @@ An interactive list where each item can be expanded to reveal additional content
 
 ### Base Block
 
-`core/list` with custom attributes and JavaScript interaction.
+`core/list` with the `is-style-accordion` class. The style is registered once in PHP (`AccordionList::register_style()`), gated by **Aegis → Blocks → Accordion**. Other list styles (`checklist`, `dash`, and so on) stay on `BlockStyles`.
 
 ### Features
 
@@ -48,9 +49,9 @@ An interactive list where each item can be expanded to reveal additional content
 
 | Feature | Accordion List | Toggle Block |
 |---------|---------------|--------------|
-| Structure | List-based | Container-based |
-| Content flexibility | Text-focused | Any blocks |
-| Best for | Simple FAQ items | Complex expandable sections |
+| Structure | List items as expand/collapse | Two inner views + switcher control |
+| Content flexibility | Text-focused list | Any blocks in each view |
+| Best for | FAQ sections | Pricing monthly/yearly, compare plans, before/after |
 
 ## Counter
 
@@ -144,24 +145,28 @@ A CSS Grid container that arranges child blocks into a configurable grid layout.
 
 A continuously scrolling horizontal band of content that loops infinitely.
 
+Enable extras at **Aegis → Blocks → Marquee**. See [Plugin Marquee](../../plugins/aegis/docs/blocks/marquee.md).
+
 ### Base Block
 
-`core/group` with CSS animation and cloned content.
+`core/group` with CSS animation and cloned content (`layout.orientation` is `marquee`). Not the Slider block’s `type: marquee` option.
 
 ### Features
 
-- Continuous horizontal scroll animation.
-- Configurable speed and direction.
-- Pause on hover option.
-- Content duplicated for seamless loop.
-- Accessible — can be paused, respects `prefers-reduced-motion`.
+- Continuous horizontal scroll animation (CSS only; no frontend Marquee JS).
+- Speed (loop duration in seconds; lower is faster), direction, pause on hover, and repeat clones — each gated by a Blocks extra.
+- Pro: separate **Desktop** duration from **Mobile** (**Responsive Speed**, from 782px wide).
+- Fade edges via the `fade-horizontal` utility (always available while Marquee is on).
+- Accessible — pause on hover when that extra is on; frontend respects `prefers-reduced-motion`.
 
 ### Usage
 
-1. Insert the **Marquee** block.
-2. Add content (logos, text, images, or any blocks).
-3. Set the scroll speed and direction.
-4. Enable or disable pause on hover.
+1. Enable Marquee at **Aegis → Blocks → Marquee**.
+2. Insert the **Marquee** block (Group variation).
+3. Add content (logos, text, images, or any blocks).
+4. Set loop duration, direction, repeats, pause, and fade edges in **Marquee Settings**.
+
+When Marquee is off, the variation is hidden from the inserter and `is-marquee` is stripped so saved blocks render as ordinary Groups.
 
 ### Common Use Cases
 
@@ -170,76 +175,79 @@ A continuously scrolling horizontal band of content that loops infinitely.
 - Decorative text banners
 - Testimonial scrollers
 
+Theme **Feature Banner** (`patterns/cta/banner.php`) is a scrolling announcement. Pro **Feature Icon Boxes** uses two logo marquees.
+
 ## Newsletter
 
-A pre-configured email signup section with input field, submit button, and supporting text.
+A Search block variation that turns the search form into an email signup field.
+
+Enable extras at **Aegis → Blocks → Newsletter**. See [Plugin Newsletter](../../plugins/aegis/docs/blocks/newsletter.md).
 
 ### Base Block
 
-`core/group` with pre-arranged inner blocks.
+`core/search` with `className` `is-style-newsletter`. The style is registered once in PHP (`Newsletter::register_style()`), gated by Newsletter extras. Not a Group pattern and not the Modal Newsletter starter.
 
 ### Features
 
-- Ready-to-use email signup layout.
-- Integrates with form plugins (Fluent Forms, or custom endpoints).
-- Customizable heading, description, and button text.
-- Responsive layout (stacks on mobile).
-- Style variation support.
+- Strips search `action` / `method` so submit does not run a site search.
+- **Signup** fields (a submit button, or `no-button` with an email-like saved placeholder) are required. Decorative no-button skins (name, phone) are not.
+- Email validation (`type="email"`), success message, and custom placeholder — each gated by a Blocks extra. Success and `aegis-newsletter-submit` run only on signup fields.
+- Dispatches `aegis-newsletter-submit` with the email so a mailing-list plugin or snippet can subscribe the visitor.
+- Search icon is omitted on the frontend while Newsletter is on.
 
 ### Usage
 
-1. Insert the **Newsletter** block.
-2. Customize the heading and description text.
-3. Configure the form action (connect to your email service).
-4. Style using Group block controls.
+1. Enable Newsletter extras at **Aegis → Blocks → Newsletter**.
+2. Insert the **Newsletter** block (Search variation) or apply the Newsletter style to Search.
+3. Set button text (default **Subscribe**) and, with Custom Placeholder on, the email placeholder.
+4. Listen for `aegis-newsletter-submit` or replace the block with a form plugin when you need a real list API.
 
-## Related Posts (Query Variation)
+When Newsletter is off, the variation is hidden from the inserter and `is-style-newsletter` is stripped so saved blocks render as ordinary Search forms (search icon included).
 
-A Query Loop variation preconfigured to display posts related to the current content.
+Theme **Newsletter CTA** / **Commerce Newsletter** use this variation. The **Newsletter** pattern category (banner, inline, split) is Group + Button marketing CTAs, not this Search variation.
 
-### Base Block
+### Common Use Cases
 
-`core/query` with taxonomy-based filtering.
-
-### Features
-
-- Automatic filtering by shared categories and tags.
-- Configurable post count.
-- Excludes the current post.
-- Grid or list layout.
-- All Query Loop display options available.
-
-### Usage
-
-1. Insert the **Related Posts** query variation.
-2. The block automatically queries related content.
-3. Configure the number of posts and layout.
-4. Customize the post template (title, excerpt, thumbnail).
-
-> **Note:** This is distinct from the `aegis/related-posts` custom block, which uses its own rendering logic. The query variation leverages core Query Loop infrastructure.
+- Footer or sidebar email capture
+- Blog page signup (theme Blog pattern)
+- Store newsletter CTA with a discount line
 
 ## SVG
 
-A container for inserting inline SVG markup directly into the editor.
+An Image block variation for inserting inline SVG markup (logos, wordmarks, illustrations). For library glyphs, use the WordPress **Icon** block (`core/icon`) instead — see [[svg-icons]]. Media Library `.svg` uploads are **Aegis → Settings**, not this section.
 
 ### Base Block
 
-`core/group` with SVG content support.
+`core/image` with the `is-style-svg` class (inserter name **SVG**). The style is registered once in PHP (`Svg::register_style()`).
+
+There is no parent SVG toggle. Enabling any extra at **Aegis → Blocks → SVG** implies the variation. Without the plugin, all extras behave as on.
+
+| Extra | Inspector / render | Off fallback |
+|-------|--------------------|--------------|
+| `svg_markup` | Implies the variation (paste markup stays available on saved blocks) | Variation hidden from the inserter when no SVG extra is on |
+| `svg_mask` | Preview mask (CSS mask / `currentColor`) | Inline `<svg>` instead of a mask |
+| `svg_onclick` | Image onclick kept on the inlined SVG or mask span | onclick not copied after the `img` is removed |
+| `svg_inline` | Rich-text **Inline SVG** format in paragraphs | Format hidden; CSS-masked `has-inline-svg` images stay as images |
+| `svg_inline_file` | Inline `.svg` files on Image, Button, Site Logo, Featured Image | `img src="*.svg"` stays an image |
+
+Saved `is-style-svg` blocks still inline on the front end when the variation is implied off, so theme patterns (logo clouds, home brand marks) keep working.
 
 ### Features
 
-- Paste or write SVG markup directly.
-- SVG rendered inline (not as an image) for CSS styling.
-- Color inheritance from parent text color.
-- Size controls (width, height).
-- Accessible `role` and `aria-label` attributes.
+- Paste SVG markup on the Image block (administrators only; capability is checked with `manage_options`, not an empty `roles` array). The inspector is `svg-editor.js`. There is no Optimize SVG / SVGOMG control.
+- An empty SVG variation shows the Aegis image placeholder and a hint to paste markup in **SVG Settings**. That glyph is preview-only (not saved in `svgString`). Do not store an empty `data:image/svg+xml` URL. Placeholder CSS loads on any template that outputs `is-placeholder`.
+- SVG rendered inline (not as a raster) unless Mask Mode is on.
+- Independent width and height (not square like `core/icon`). Aegis stores these as `style.width.all` / `style.height.all`; the variation reads those when inlining. Per-breakpoint Image size vars apply to the figure after the SVG is inlined.
+- Color inheritance from parent text color when the SVG uses `currentColor` or Mask Mode.
+- Skipped by Image lightbox.
 
 ### Usage
 
-1. Insert the **SVG** block.
-2. Paste your SVG code into the content area.
-3. Adjust dimensions in block settings.
-4. Colors can be controlled via the parent block color settings if the SVG uses `currentColor`.
+1. Enable at least one extra at **Aegis → Blocks → SVG** (Paste Markup is enough).
+2. Insert the **SVG** variation (Image block).
+3. Paste SVG markup in **SVG Settings**.
+4. Adjust width and height in block settings.
+5. Optionally enable Mask Mode so the glyph follows text color.
 
 ## Inserting Variations
 
@@ -253,7 +261,9 @@ Some variations also appear under their parent block in the inserter hierarchy.
 
 ## Next Steps
 
-- [[custom-blocks]] — Blocks built specifically for Aegis.
-- [[enhanced-core-blocks]] — Additional styling for core blocks.
+- [[custom-blocks]] — Theme custom blocks.
+- [[enhanced-core-blocks]] — Framework core block enhancements.
 - [[block-patterns]] — Pre-built layouts using variations.
+- [Block variation toggles (Plugin)](../../plugins/aegis/docs/blocks/block-variations.md)
+- [Plugin Newsletter](../../plugins/aegis/docs/blocks/newsletter.md)
 - [[svg-icons]] — Using SVGs with the icon system.
